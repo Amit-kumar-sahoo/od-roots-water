@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  <rect width="400" height="400" rx="28" fill="#F2FBF9"/>
+  <ellipse cx="200" cy="356" rx="95" ry="13" fill="#007A6E" fill-opacity="0.14"/>
+  <!-- Smart USB Pump -->
+  <rect x="146" y="142" width="108" height="196" rx="22" fill="#FFFFFF" stroke="#0F292E" stroke-width="3"/>
+  <rect x="146" y="142" width="108" height="58" rx="22" fill="#0F292E"/>
+  <circle cx="200" cy="171" r="14" fill="#00A896"/>
+  <circle cx="200" cy="171" r="6" fill="#FFFFFF"/>
+  <!-- Stainless Spout -->
+  <path d="M236 168 L292 146 C306 141 314 150 314 166 L314 198" stroke="#64748B" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <path d="M314 210 C314 210 307 222 307 227 C307 231 310 234 314 234 C318 234 321 231 321 227 C321 222 314 210 314 210 Z" fill="#00A896"/>
+  <text x="200" y="254" text-anchor="middle" font-family="Plus Jakarta Sans, Arial" font-size="18" font-weight="800" fill="#0F292E">Od Roots</text>
+  <text x="200" y="274" text-anchor="middle" font-family="DM Sans, Arial" font-size="11" font-weight="700" fill="#00A896">USB-C JAR PUMP</text>
+  <text x="200" y="294" text-anchor="middle" font-family="DM Sans, Arial" font-size="10" fill="#64748B">Fits 20L Dispenser Jars</text>
+</svg>

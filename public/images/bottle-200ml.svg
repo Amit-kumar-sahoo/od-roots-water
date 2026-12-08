@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  <rect width="400" height="400" rx="28" fill="#F0FAF8"/>
+  <ellipse cx="200" cy="348" rx="115" ry="12" fill="#007A6E" fill-opacity="0.14"/>
+  <!-- Compact 200ml Trio -->
+  <g>
+    <rect x="88" y="172" width="62" height="162" rx="18" fill="#9EECE2" stroke="#009B8A" stroke-width="2.2"/>
+    <rect x="106" y="148" width="26" height="20" rx="5" fill="#00A896"/>
+    <rect x="88" y="224" width="62" height="56" fill="#FFFFFF"/>
+    <text x="119" y="252" text-anchor="middle" font-family="Plus Jakarta Sans, Arial" font-size="11" font-weight="800" fill="#0F292E">Od Roots</text>
+    <text x="119" y="266" text-anchor="middle" font-family="DM Sans, Arial" font-size="9" font-weight="700" fill="#00A896">200ml</text>
+  </g>
+  <g>
+    <rect x="166" y="156" width="68" height="180" rx="20" fill="#7CE3D7" stroke="#008C7D" stroke-width="2.5"/>
+    <rect x="186" y="130" width="28" height="22" rx="5" fill="#00A896"/>
+    <rect x="166" y="214" width="68" height="62" fill="#FFFFFF"/>
+    <text x="200" y="244" text-anchor="middle" font-family="Plus Jakarta Sans, Arial" font-size="12" font-weight="800" fill="#0F292E">Od Roots</text>
+    <text x="200" y="260" text-anchor="middle" font-family="DM Sans, Arial" font-size="9.5" font-weight="700" fill="#00A896">200ml MINI</text>
+  </g>
+  <g>
+    <rect x="250" y="172" width="62" height="162" rx="18" fill="#9EECE2" stroke="#009B8A" stroke-width="2.2"/>
+    <rect x="268" y="148" width="26" height="20" rx="5" fill="#00A896"/>
+    <rect x="250" y="224" width="62" height="56" fill="#FFFFFF"/>
+    <text x="281" y="252" text-anchor="middle" font-family="Plus Jakarta Sans, Arial" font-size="11" font-weight="800" fill="#0F292E">Od Roots</text>
+    <text x="281" y="266" text-anchor="middle" font-family="DM Sans, Arial" font-size="9" font-weight="700" fill="#00A896">200ml</text>
+  </g>
+  <rect x="115" y="74" width="170" height="32" rx="16" fill="#00A896" fill-opacity="0.14"/>
+  <text x="200" y="95" text-anchor="middle" font-family="DM Sans, Arial" font-size="12" font-weight="800" fill="#007A6E">EVENT ZERO-WASTE 48 PACK</text>
+</svg>

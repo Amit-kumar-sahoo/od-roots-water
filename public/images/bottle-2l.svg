@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  <rect width="400" height="400" rx="28" fill="#EFFAF8"/>
+  <ellipse cx="200" cy="364" rx="84" ry="12" fill="#007A6E" fill-opacity="0.15"/>
+  <path d="M174 72 L226 72 L232 94 C260 112 272 138 272 172 L272 332 C272 348 258 358 240 358 L160 358 C142 358 128 348 128 332 L128 172 C128 138 140 112 168 94 Z" fill="#92E6DC" stroke="#008C7D" stroke-width="2.5"/>
+  <rect x="174" y="40" width="52" height="28" rx="6" fill="#00A896"/>
+  <rect x="169" y="65" width="62" height="9" rx="3" fill="#0F292E"/>
+  <rect x="128" y="182" width="144" height="96" fill="#FFFFFF" stroke="#00A896" stroke-width="2"/>
+  <text x="200" y="222" text-anchor="middle" font-family="Plus Jakarta Sans, Arial" font-size="23" font-weight="800" fill="#0F292E">Od Roots</text>
+  <text x="200" y="244" text-anchor="middle" font-family="DM Sans, Arial" font-size="12" font-weight="700" fill="#00A896">2 LITRE FAMILY</text>
+  <text x="200" y="262" text-anchor="middle" font-family="DM Sans, Arial" font-size="10" fill="#475569">Case of 9 Bottles</text>
+  <path d="M148 128 L148 338" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-opacity="0.6"/>
+</svg>

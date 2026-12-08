@@ -1,0 +1,174 @@
+-- Od Roots SQL Server Schema (Personal LocalDB: (localdb)\OdRootsDB)
+-- Can be opened and inspected directly in SSMS using Windows Authentication.
+
+IF DB_ID('OdRootsDB') IS NULL
+BEGIN
+    CREATE DATABASE OdRootsDB;
+END
+GO
+
+USE OdRootsDB;
+GO
+
+IF OBJECT_ID('dbo.Users', 'U') IS NULL
+CREATE TABLE dbo.Users (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    FullName NVARCHAR(120) NOT NULL,
+    Email NVARCHAR(160) NOT NULL UNIQUE,
+    Phone NVARCHAR(30) NOT NULL,
+    PasswordHash NVARCHAR(255) NOT NULL,
+    Role NVARCHAR(20) NOT NULL DEFAULT 'customer',
+    DefaultCity NVARCHAR(80) NOT NULL DEFAULT 'Bhubaneswar',
+    DefaultPincode NVARCHAR(10) NOT NULL DEFAULT '751001',
+    DefaultAddress NVARCHAR(400) NULL,
+    JarBalance INT NOT NULL DEFAULT 0,
+    CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+GO
+
+IF OBJECT_ID('dbo.Cities', 'U') IS NULL
+CREATE TABLE dbo.Cities (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    Name NVARCHAR(80) NOT NULL UNIQUE,
+    State NVARCHAR(80) NOT NULL,
+    SamplePincode NVARCHAR(10) NOT NULL,
+    Hub NVARCHAR(160) NOT NULL,
+    EtaHours NVARCHAR(40) NOT NULL,
+    Prefix NVARCHAR(10) NOT NULL,
+    IsActive BIT NOT NULL DEFAULT 1
+);
+GO
+
+IF OBJECT_ID('dbo.Products', 'U') IS NULL
+CREATE TABLE dbo.Products (
+    Id NVARCHAR(64) PRIMARY KEY,
+    Slug NVARCHAR(120) NOT NULL,
+    Name NVARCHAR(180) NOT NULL,
+    Subtitle NVARCHAR(240) NOT NULL,
+    Category NVARCHAR(80) NOT NULL,
+    BrandLine NVARCHAR(80) NOT NULL,
+    PackSize NVARCHAR(80) NOT NULL,
+    VolumeMl INT NOT NULL DEFAULT 0,
+    Mrp INT NOT NULL,
+    Price INT NOT NULL,
+    SubscriptionPrice INT NOT NULL,
+    JarDeposit INT NOT NULL DEFAULT 0,
+    IsReturnableJar BIT NOT NULL DEFAULT 0,
+    Subscribable BIT NOT NULL DEFAULT 0,
+    Bestseller BIT NOT NULL DEFAULT 0,
+    Badge NVARCHAR(60) NOT NULL DEFAULT '',
+    Image NVARCHAR(255) NOT NULL,
+    Tds NVARCHAR(60) NOT NULL,
+    Ph NVARCHAR(60) NOT NULL,
+    MineralsJson NVARCHAR(MAX) NOT NULL DEFAULT '[]',
+    Description NVARCHAR(MAX) NOT NULL,
+    StockQty INT NOT NULL DEFAULT 200,
+    IsActive BIT NOT NULL DEFAULT 1,
+    UpdatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+GO
+
+IF OBJECT_ID('dbo.Orders', 'U') IS NULL
+CREATE TABLE dbo.Orders (
+    Id NVARCHAR(40) PRIMARY KEY,
+    UserId INT NULL FOREIGN KEY REFERENCES dbo.Users(Id),
+    CustomerName NVARCHAR(120) NOT NULL,
+    Phone NVARCHAR(30) NOT NULL,
+    Email NVARCHAR(160) NULL,
+    City NVARCHAR(80) NOT NULL,
+    Pincode NVARCHAR(10) NOT NULL,
+    Address NVARCHAR(400) NOT NULL,
+    DeliverySlot NVARCHAR(80) NOT NULL,
+    PaymentMethod NVARCHAR(80) NOT NULL,
+    PaymentStatus NVARCHAR(40) NOT NULL DEFAULT 'Pay on Delivery',
+    UpiReference NVARCHAR(100) NULL,
+    OrderStatus NVARCHAR(60) NOT NULL DEFAULT 'Confirmed',
+    Hub NVARCHAR(160) NOT NULL,
+    Eta NVARCHAR(40) NOT NULL,
+    EmptyJarsReturned INT NOT NULL DEFAULT 0,
+    Subtotal INT NOT NULL,
+    DepositTotal INT NOT NULL DEFAULT 0,
+    Discount INT NOT NULL DEFAULT 0,
+    DeliveryFee INT NOT NULL DEFAULT 0,
+    Total INT NOT NULL,
+    CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+GO
+
+IF OBJECT_ID('dbo.OrderItems', 'U') IS NULL
+CREATE TABLE dbo.OrderItems (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    OrderId NVARCHAR(40) NOT NULL FOREIGN KEY REFERENCES dbo.Orders(Id) ON DELETE CASCADE,
+    ProductId NVARCHAR(64) NOT NULL,
+    ProductName NVARCHAR(180) NOT NULL,
+    PackSize NVARCHAR(80) NOT NULL,
+    Quantity INT NOT NULL,
+    IsSubscription BIT NOT NULL DEFAULT 0,
+    UnitPrice INT NOT NULL,
+    JarDeposit INT NOT NULL DEFAULT 0
+);
+GO
+
+IF OBJECT_ID('dbo.Subscriptions', 'U') IS NULL
+CREATE TABLE dbo.Subscriptions (
+    Id NVARCHAR(40) PRIMARY KEY,
+    UserId INT NULL FOREIGN KEY REFERENCES dbo.Users(Id),
+    ProductId NVARCHAR(64) NOT NULL,
+    ProductName NVARCHAR(180) NOT NULL,
+    Quantity INT NOT NULL,
+    Frequency NVARCHAR(60) NOT NULL,
+    DurationMonths INT NOT NULL,
+    DeliveryDaysJson NVARCHAR(200) NOT NULL,
+    Slot NVARCHAR(80) NOT NULL,
+    City NVARCHAR(80) NOT NULL,
+    Pincode NVARCHAR(10) NOT NULL,
+    Address NVARCHAR(400) NOT NULL,
+    CustomerName NVARCHAR(120) NOT NULL,
+    Phone NVARCHAR(30) NOT NULL,
+    UnitPrice INT NOT NULL,
+    Status NVARCHAR(30) NOT NULL DEFAULT 'Active',
+    NextDelivery NVARCHAR(20) NOT NULL,
+    CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+GO
+
+IF OBJECT_ID('dbo.BulkInquiries', 'U') IS NULL
+CREATE TABLE dbo.BulkInquiries (
+    Id NVARCHAR(40) PRIMARY KEY,
+    UserId INT NULL FOREIGN KEY REFERENCES dbo.Users(Id),
+    InquiryType NVARCHAR(80) NOT NULL,
+    CompanyName NVARCHAR(160) NOT NULL,
+    ContactName NVARCHAR(120) NOT NULL,
+    Phone NVARCHAR(30) NOT NULL,
+    Email NVARCHAR(160) NULL,
+    City NVARCHAR(80) NOT NULL,
+    MonthlyCases INT NOT NULL,
+    BottleSize NVARCHAR(40) NOT NULL,
+    CustomBranding BIT NOT NULL DEFAULT 0,
+    Notes NVARCHAR(MAX) NULL,
+    Status NVARCHAR(80) NOT NULL DEFAULT 'New Lead',
+    CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+GO
+
+IF OBJECT_ID('dbo.JarReturns', 'U') IS NULL
+CREATE TABLE dbo.JarReturns (
+    Id NVARCHAR(40) PRIMARY KEY,
+    UserId INT NULL FOREIGN KEY REFERENCES dbo.Users(Id),
+    JarCount INT NOT NULL,
+    EstimatedRefund INT NOT NULL,
+    Address NVARCHAR(400) NOT NULL,
+    Phone NVARCHAR(30) NOT NULL,
+    PickupSlot NVARCHAR(80) NOT NULL,
+    Status NVARCHAR(60) NOT NULL DEFAULT 'Pickup Scheduled',
+    CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+GO
+
+IF OBJECT_ID('dbo.NewsletterSubscribers', 'U') IS NULL
+CREATE TABLE dbo.NewsletterSubscribers (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    Email NVARCHAR(160) NOT NULL UNIQUE,
+    CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+GO

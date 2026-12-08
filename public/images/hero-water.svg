@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 460" fill="none">
+  <defs>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#5EEAD4" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#00A896" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="splash" x1="120" y1="300" x2="520" y2="410" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#99F6E4" stop-opacity="0.7"/>
+      <stop offset="50%" stop-color="#2DD4BF" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#00A896" stop-opacity="0.8"/>
+    </linearGradient>
+  </defs>
+  <circle cx="320" cy="230" r="210" fill="url(#halo)"/>
+  <!-- Water wave base -->
+  <path d="M40 350 C140 310 210 385 320 345 C430 305 510 375 600 335 L600 410 C450 435 190 435 40 410 Z" fill="url(#splash)"/>
+  <!-- 20L Jar (left) -->
+  <g transform="translate(80, 125)">
+    <rect x="20" y="34" width="120" height="196" rx="24" fill="#99F6E4" stroke="#008C7D" stroke-width="3"/>
+    <rect x="52" y="10" width="56" height="26" rx="6" fill="#00A896"/>
+    <rect x="32" y="96" width="96" height="64" rx="10" fill="#FFFFFF" stroke="#00A896" stroke-width="2"/>
+    <text x="80" y="126" text-anchor="middle" font-family="Plus Jakarta Sans, Arial" font-size="16" font-weight="800" fill="#0F292E">Od Roots</text>
+    <text x="80" y="144" text-anchor="middle" font-family="DM Sans, Arial" font-size="10" font-weight="700" fill="#00A896">20L JAR</text>
+  </g>
+  <!-- Hero 1L Bottle (center prominent) -->
+  <g transform="translate(242, 48)">
+    <path d="M56 38 L100 38 L105 64 C132 82 142 110 142 146 L142 308 C142 324 130 334 112 334 L44 334 C26 334 14 324 14 308 L14 146 C14 110 24 82 51 64 Z" fill="#CCFBF1" stroke="#008577" stroke-width="3.2"/>
+    <rect x="54" y="6" width="48" height="30" rx="6" fill="#00A896"/>
+    <rect x="49" y="32" width="58" height="9" rx="3" fill="#0F292E"/>
+    <rect x="14" y="150" width="128" height="94" fill="#FFFFFF" stroke="#00A896" stroke-width="2.5"/>
+    <path d="M78 164 C78 164 68 176 68 183 C68 189 72.5 193 78 193 C83.5 193 88 189 88 183 C88 176 78 164 78 164 Z" fill="#00A896"/>
+    <text x="78" y="213" text-anchor="middle" font-family="Plus Jakarta Sans, Arial" font-size="21" font-weight="800" fill="#0F292E">Od Roots</text>
+    <text x="78" y="230" text-anchor="middle" font-family="DM Sans, Arial" font-size="10" font-weight="700" fill="#00A896" letter-spacing="1">PURE MINERAL</text>
+    <path d="M32 104 L32 310" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-opacity="0.7"/>
+  </g>
+  <!-- 500ml & Spring Glass (right) -->
+  <g transform="translate(418, 128)">
+    <path d="M36 44 L68 44 L74 86 C90 104 96 124 96 150 L96 244 C96 256 86 264 74 264 L30 264 C18 264 8 256 8 244 L8 150 C8 124 14 104 30 86 Z" fill="#E6FFFA" stroke="#0F292E" stroke-width="2.5"/>
+    <rect x="34" y="18" width="36" height="26" rx="4" fill="#0F292E"/>
+    <rect x="18" y="146" width="68" height="68" rx="8" fill="#FFFFFF" stroke="#00A896" stroke-width="1.8"/>
+    <text x="52" y="178" text-anchor="middle" font-family="Plus Jakarta Sans, Arial" font-size="13" font-weight="800" fill="#0F292E">Od Roots</text>
+    <text x="52" y="195" text-anchor="middle" font-family="DM Sans, Arial" font-size="9" font-weight="700" fill="#00A896">SPRING</text>
+  </g>
+  <!-- Floating droplets -->
+  <circle cx="215" cy="110" r="7" fill="#FFFFFF" fill-opacity="0.85"/>
+  <circle cx="425" cy="96" r="5" fill="#FFFFFF" fill-opacity="0.85"/>
+  <circle cx="470" cy="140" r="8" fill="#5EEAD4" fill-opacity="0.85"/>
+  <circle cx="170" cy="300" r="6" fill="#FFFFFF" fill-opacity="0.8"/>
+</svg>
