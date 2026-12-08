@@ -49,14 +49,14 @@ function wrapCaseInsensitiveRow(row) {
 function translateSqlForPostgres(sqlText, params = {}) {
   let pgSql = sqlText.replace(/SYSUTCDATETIME\(\)/gi, 'NOW()');
 
-  // Move SQL Server "OUTPUT INSERTED.<cols>" to PostgreSQL trailing "RETURNING <cols>"
-  const outputMatch = pgSql.match(/\bOUTPUT\s+INSERTED\.([^\n]+?)(?=\s+(?:VALUES|WHERE|$))/i);
+  // Move SQL Server "OUTPUT INSERTED.<cols>" (single or multi-line) to PostgreSQL trailing "RETURNING <cols>"
+  const outputRegex = /\bOUTPUT\s+(INSERTED\.[\s\S]+?)(?=\s+(?:VALUES|WHERE)\b|$)/i;
+  const outputMatch = pgSql.match(outputRegex);
   let returningClause = '';
   if (outputMatch) {
-    const rawCols = `INSERTED.${outputMatch[1]}`;
-    const cleanedCols = rawCols.replace(/\bINSERTED\./gi, '').trim();
+    const cleanedCols = outputMatch[1].replace(/\bINSERTED\./gi, '').replace(/\s+/g, ' ').trim();
     returningClause = ` RETURNING ${cleanedCols}`;
-    pgSql = pgSql.replace(/\bOUTPUT\s+INSERTED\.[^\n]+?(?=\s+(?:VALUES|WHERE|$))/i, '');
+    pgSql = pgSql.replace(outputRegex, '');
   }
   if (returningClause) {
     pgSql = `${pgSql.trim()}${returningClause}`;
