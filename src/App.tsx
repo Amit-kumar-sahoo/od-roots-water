@@ -291,6 +291,7 @@ export function App() {
         subscriptions={subscriptions}
         jarBalance={jarBalance}
         onClose={() => setAccountModalOpen(false)}
+        onLogout={handleLogout}
         onSubscriptionUpdated={(updated) =>
           setSubscriptions((prev) => prev.map((s) => (s.id === updated.id ? updated : s)))
         }

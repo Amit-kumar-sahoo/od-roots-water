@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   CheckCircle2,
   Download,
+  LogOut,
   MapPin,
   Package,
   Pause,
@@ -160,6 +161,7 @@ interface AccountModalProps {
   subscriptions: SubscriptionRecord[];
   jarBalance: number;
   onClose: () => void;
+  onLogout: () => void;
   onSubscriptionUpdated: (sub: SubscriptionRecord) => void;
 }
 
@@ -171,6 +173,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   subscriptions,
   jarBalance,
   onClose,
+  onLogout,
   onSubscriptionUpdated,
 }) => {
   const [tab, setTab] = useState<'orders' | 'subscriptions' | 'jars'>(initialTab);
@@ -208,13 +211,24 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               {user ? `${user.email} • ${user.phone}` : 'Manage orders, subscriptions & GST invoices'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full p-2 text-slate-500 hover:bg-slate-100 cursor-pointer"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            {user && (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" /> Logout
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full p-2 text-slate-500 hover:bg-slate-100 cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         {/* Tabs */}

@@ -230,9 +230,10 @@ export const Header: React.FC<HeaderProps> = ({
                   type="button"
                   onClick={onLogout}
                   title="Log Out"
-                  className="rounded-full border border-slate-200 p-2 text-slate-500 hover:border-rose-200 hover:text-rose-600 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 cursor-pointer"
                 >
                   <LogOut className="h-3.5 w-3.5" />
+                  <span>Logout</span>
                 </button>
               </div>
             ) : (
@@ -290,6 +291,29 @@ export const Header: React.FC<HeaderProps> = ({
               <button type="button" onClick={() => handleNav('promise-of-10')} className="rounded-lg p-2 text-left hover:bg-[#E6F7F5]">Promise of 10</button>
               <button type="button" onClick={() => handleNav('bulk-packaging')} className="rounded-lg p-2 text-left hover:bg-[#E6F7F5]">Bulk & Custom</button>
               <button type="button" onClick={() => handleNav('greener-promise')} className="rounded-lg p-2 text-left hover:bg-[#E6F7F5]">Greener Promise</button>
+              {user ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onLogout();
+                  }}
+                  className="col-span-2 mt-1 flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-rose-700 hover:bg-rose-100 cursor-pointer"
+                >
+                  <LogOut className="h-4 w-4" /> Logout ({user.fullName.split(' ')[0]})
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenAuth('login');
+                  }}
+                  className="col-span-2 mt-1 rounded-xl bg-[#00A896] p-2.5 text-center text-white cursor-pointer"
+                >
+                  Login / Register
+                </button>
+              )}
             </div>
           </div>
         )}
