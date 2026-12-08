@@ -16,6 +16,7 @@ import type { AdminOverview, CityInfo, Product } from '../types';
 
 interface AdminDashboardModalProps {
   open: boolean;
+  currentUserId?: number;
   onClose: () => void;
   onCatalogUpdated: () => Promise<void>;
 }
@@ -26,11 +27,12 @@ const LEAD_STATUSES = ['New Lead', 'Mockup Sent', 'Quoted', 'Closed Won', 'Close
 
 export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   open,
+  currentUserId,
   onClose,
   onCatalogUpdated,
 }) => {
   const [data, setData] = useState<AdminOverview | null>(null);
-  const [tab, setTab] = useState<'orders' | 'products' | 'subscriptions' | 'leads' | 'cities'>('orders');
+  const [tab, setTab] = useState<'orders' | 'products' | 'subscriptions' | 'leads' | 'cities' | 'users'>('orders');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -117,6 +119,16 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
     await loadOverview();
   };
 
+  const handleToggleUserRole = async (userId: number, currentRole: 'admin' | 'customer') => {
+    const nextRole = currentRole === 'admin' ? 'customer' : 'admin';
+    try {
+      await api.updateAdminUserRole(userId, nextRole);
+      await loadOverview();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to update role.');
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 sm:p-5 backdrop-blur-xs">
       <div className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
@@ -198,6 +210,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             { id: 'subscriptions', label: 'Subscriptions' },
             { id: 'leads', label: 'Bulk & Custom Leads' },
             { id: 'cities', label: 'Serviceable Cities' },
+            { id: 'users', label: 'Users & Admin Access' },
           ].map((t) => (
             <button
               key={t.id}
@@ -550,6 +563,63 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                       </div>
                     ))}
                   </div>
+                </div>
+              )}
+
+              {/* USERS & ADMIN ACCESS TAB */}
+              {tab === 'users' && (
+                <div className="space-y-3">
+                  <div className="rounded-2xl border border-teal-100 bg-[#F4FBF9] p-3.5 text-xs text-slate-600">
+                    Ask your team member to <strong>Register</strong> a normal account first, then click{' '}
+                    <strong>Make Admin</strong> below to grant them full Admin Console access.
+                  </div>
+                  {data.users.map((u) => {
+                    const isSelf = u.id === currentUserId;
+                    const isAdmin = u.role === 'admin';
+                    return (
+                      <div
+                        key={u.id}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 p-4 text-xs"
+                      >
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-display text-sm font-extrabold text-[#0F292E]">
+                              {u.fullName}
+                            </span>
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                                isAdmin
+                                  ? 'bg-[#0F292E] text-[#00D2B8]'
+                                  : 'bg-slate-100 text-slate-600'
+                              }`}
+                            >
+                              {u.role}
+                            </span>
+                            {isSelf && (
+                              <span className="text-[11px] font-bold text-[#008577]">(You)</span>
+                            )}
+                          </div>
+                          <div className="mt-0.5 text-slate-500">
+                            {u.email} • {u.phone} • {u.defaultCity}
+                          </div>
+                        </div>
+
+                        {!isSelf && (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleUserRole(u.id, u.role)}
+                            className={`rounded-full px-4 py-1.5 text-xs font-bold transition cursor-pointer ${
+                              isAdmin
+                                ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                                : 'bg-[#00A896] text-white hover:bg-[#008577]'
+                            }`}
+                          >
+                            {isAdmin ? 'Revoke Admin' : 'Make Admin'}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </>

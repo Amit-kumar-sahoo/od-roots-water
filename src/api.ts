@@ -211,4 +211,10 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify({ status }),
     }),
+
+  updateAdminUserRole: (id: number, role: 'admin' | 'customer') =>
+    request<{ user: UserProfile }>(`/api/admin/users/${id}/role`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    }),
 };

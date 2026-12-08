@@ -996,6 +996,32 @@ app.patch('/api/admin/bulk-inquiries/:id', requireAdmin, async (req, res) => {
   }
 });
 
+app.patch('/api/admin/users/:id/role', requireAdmin, async (req, res) => {
+  try {
+    const targetId = Number(req.params.id);
+    const nextRole = req.body?.role === 'admin' ? 'admin' : 'customer';
+
+    if (targetId === req.user.id && nextRole !== 'admin') {
+      return res.status(400).json({ error: 'You cannot remove your own admin access.' });
+    }
+
+    const updated = await query(
+      `UPDATE dbo.Users
+       SET Role = @Role
+       OUTPUT INSERTED.Id, INSERTED.FullName, INSERTED.Email, INSERTED.Phone, INSERTED.Role,
+              INSERTED.DefaultCity, INSERTED.DefaultPincode, INSERTED.DefaultAddress, INSERTED.JarBalance, INSERTED.CreatedAt
+       WHERE Id = @Id`,
+      { Id: targetId, Role: nextRole }
+    );
+    if (updated.recordset.length === 0) {
+      return res.status(404).json({ error: 'User not found.' });
+    }
+    res.json({ user: mapUserRow(updated.recordset[0]) });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 if (fs.existsSync(DIST_DIR)) {
   app.use(express.static(DIST_DIR));
   app.get('*', (req, res, next) => {

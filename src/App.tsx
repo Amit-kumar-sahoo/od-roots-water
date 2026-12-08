@@ -308,6 +308,7 @@ export function App() {
 
       <AdminDashboardModal
         open={adminOpen}
+        currentUserId={user?.id}
         onClose={() => setAdminOpen(false)}
         onCatalogUpdated={loadCatalog}
       />
