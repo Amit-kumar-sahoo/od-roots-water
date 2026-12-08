@@ -18,7 +18,7 @@ import {
   signAuthToken,
 } from './auth.js';
 import { JOURNAL_ARTICLES, PURIFICATION_STEPS } from './data/seed.js';
-import { getPool, mapCityRow, mapProductRow, query, seedDatabase } from './db.js';
+import { getDbLabel, getPool, mapCityRow, mapProductRow, query, seedDatabase } from './db.js';
 import { streamOrderInvoicePdf } from './invoice.js';
 import {
   sendBulkInquiryAlert,
@@ -164,6 +164,7 @@ function mapBulkRow(row) {
 }
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
@@ -173,7 +174,7 @@ app.use(attachUser);
 app.get('/api/health', async (_req, res) => {
   try {
     await query('SELECT 1 AS ok');
-    res.json({ ok: true, brand: 'Od Roots', db: 'SQL Server (OdRootsDB)', timestamp: new Date().toISOString() });
+    res.json({ ok: true, brand: 'Od Roots', db: getDbLabel(), timestamp: new Date().toISOString() });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
@@ -1034,7 +1035,7 @@ async function startServer() {
   await getPool();
   await seedDatabase();
   app.listen(PORT, () => {
-    console.log(`Od Roots API + SQL Server running on http://localhost:${PORT}`);
+    console.log(`Od Roots API + ${getDbLabel()} running on http://localhost:${PORT}`);
   });
 }
 

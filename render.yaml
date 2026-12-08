@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: od-roots-water
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: BRAND_NAME
+        value: Od Roots
+      - key: COMPANY_LEGAL_NAME
+        value: Od Roots Beverages & Packaging Pvt. Ltd.
+      - key: COMPANY_GSTIN
+        value: 21AAACO1234F1Z5
+      - key: COMPANY_ADDRESS
+        value: Plot 18, Industrial Estate, Rasulgarh, Bhubaneswar, Odisha 751010
+      - key: COMPANY_PHONE
+        value: 1800-120-7668
+      - key: COMPANY_EMAIL
+        value: care@odroots.in
+      - key: UPI_VPA
+        value: odroots@upi
+      - key: UPI_PAYEE_NAME
+        value: Od Roots Beverages
+      - key: ADMIN_EMAIL
+        value: admin@odroots.in
+      - key: ADMIN_PASSWORD
+        sync: false

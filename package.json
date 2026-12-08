@@ -20,13 +20,16 @@
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^0.475.0",
-    "msnodesqlv8": "^6.3.0",
     "mssql": "^12.8.4",
     "nodemailer": "^10.6.4",
     "pdfkit": "^0.21.0",
+    "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
+  },
+  "optionalDependencies": {
+    "msnodesqlv8": "^6.3.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.9",

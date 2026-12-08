@@ -1,8 +1,23 @@
 import bcrypt from 'bcryptjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { INITIAL_CITIES, INITIAL_PRODUCTS } from './data/seed.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 let sqlModule = null;
 let poolPromise = null;
+let pgPool = null;
+
+export function isPostgresMode() {
+  return Boolean(process.env.DATABASE_URL) || (process.env.DB_DRIVER || '').toLowerCase() === 'postgres';
+}
+
+export function getDbLabel() {
+  return isPostgresMode() ? 'PostgreSQL (Cloud)' : 'SQL Server (OdRootsDB)';
+}
 
 async function getSqlModule() {
   if (sqlModule) return sqlModule;
@@ -17,7 +32,93 @@ async function getSqlModule() {
   return sqlModule;
 }
 
+function wrapCaseInsensitiveRow(row) {
+  if (!row || typeof row !== 'object') return row;
+  return new Proxy(row, {
+    get(target, prop) {
+      if (typeof prop === 'string') {
+        if (prop in target) return target[prop];
+        const lower = prop.toLowerCase();
+        if (lower in target) return target[lower];
+      }
+      return Reflect.get(target, prop);
+    },
+  });
+}
+
+function translateSqlForPostgres(sqlText, params = {}) {
+  let pgSql = sqlText.replace(/SYSUTCDATETIME\(\)/gi, 'NOW()');
+
+  // Move SQL Server "OUTPUT INSERTED.<cols>" to PostgreSQL trailing "RETURNING <cols>"
+  const outputMatch = pgSql.match(/\bOUTPUT\s+INSERTED\.([^\n]+?)(?=\s+(?:VALUES|WHERE|$))/i);
+  let returningClause = '';
+  if (outputMatch) {
+    const rawCols = `INSERTED.${outputMatch[1]}`;
+    const cleanedCols = rawCols.replace(/\bINSERTED\./gi, '').trim();
+    returningClause = ` RETURNING ${cleanedCols}`;
+    pgSql = pgSql.replace(/\bOUTPUT\s+INSERTED\.[^\n]+?(?=\s+(?:VALUES|WHERE|$))/i, '');
+  }
+  if (returningClause) {
+    pgSql = `${pgSql.trim()}${returningClause}`;
+  }
+
+  // Replace @Param placeholders outside single-quoted literals with $1, $2, ...
+  const values = [];
+  const paramIndex = new Map();
+  let out = '';
+  let inString = false;
+
+  for (let i = 0; i < pgSql.length; i += 1) {
+    const ch = pgSql[i];
+    if (ch === "'") {
+      out += ch;
+      if (inString && pgSql[i + 1] === "'") {
+        out += "'";
+        i += 1;
+      } else {
+        inString = !inString;
+      }
+      continue;
+    }
+
+    if (!inString && ch === '@') {
+      const rest = pgSql.slice(i + 1);
+      const match = rest.match(/^([A-Za-z_][A-Za-z0-9_]*)/);
+      if (match) {
+        const name = match[1];
+        if (!paramIndex.has(name)) {
+          values.push(params[name] === undefined ? null : params[name]);
+          paramIndex.set(name, values.length);
+        }
+        out += `$${paramIndex.get(name)}`;
+        i += name.length;
+        continue;
+      }
+    }
+
+    out += ch;
+  }
+
+  return { text: out, values };
+}
+
 export async function getPool() {
+  if (isPostgresMode()) {
+    if (pgPool) return pgPool;
+    const { default: pg } = await import('pg');
+    const useSsl =
+      process.env.PGSSL === 'false'
+        ? false
+        : process.env.DATABASE_URL?.includes('localhost') || process.env.DATABASE_URL?.includes('127.0.0.1')
+        ? false
+        : { rejectUnauthorized: false };
+    pgPool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+      ssl: useSsl,
+    });
+    return pgPool;
+  }
+
   if (poolPromise) return poolPromise;
 
   const sql = await getSqlModule();
@@ -47,6 +148,15 @@ export async function getPool() {
 }
 
 export async function query(sqlText, params = {}) {
+  if (isPostgresMode()) {
+    const pool = await getPool();
+    const { text, values } = translateSqlForPostgres(sqlText, params);
+    const res = await pool.query(text, values);
+    return {
+      recordset: res.rows.map(wrapCaseInsensitiveRow),
+    };
+  }
+
   const pool = await getPool();
   const req = pool.request();
   for (const [key, value] of Object.entries(params)) {
@@ -56,8 +166,17 @@ export async function query(sqlText, params = {}) {
 }
 
 export async function seedDatabase() {
+  if (isPostgresMode()) {
+    const schemaPath = path.resolve(__dirname, '..', 'database', 'schema.postgres.sql');
+    if (fs.existsSync(schemaPath)) {
+      const schemaSql = fs.readFileSync(schemaPath, 'utf8');
+      const pool = await getPool();
+      await pool.query(schemaSql);
+    }
+  }
+
   const citiesCount = await query('SELECT COUNT(*) AS cnt FROM dbo.Cities');
-  if (citiesCount.recordset[0].cnt === 0) {
+  if (Number(citiesCount.recordset[0].cnt) === 0) {
     for (const c of INITIAL_CITIES) {
       await query(
         `INSERT INTO dbo.Cities (Name, State, SamplePincode, Hub, EtaHours, Prefix, IsActive)
@@ -75,7 +194,7 @@ export async function seedDatabase() {
   }
 
   const productsCount = await query('SELECT COUNT(*) AS cnt FROM dbo.Products');
-  if (productsCount.recordset[0].cnt === 0) {
+  if (Number(productsCount.recordset[0].cnt) === 0) {
     for (const p of INITIAL_PRODUCTS) {
       await query(
         `INSERT INTO dbo.Products
@@ -143,11 +262,11 @@ export function mapProductRow(row) {
     category: row.Category,
     brandLine: row.BrandLine,
     packSize: row.PackSize,
-    volumeMl: row.VolumeMl,
-    mrp: row.Mrp,
-    price: row.Price,
-    subscriptionPrice: row.SubscriptionPrice,
-    jarDeposit: row.JarDeposit,
+    volumeMl: Number(row.VolumeMl),
+    mrp: Number(row.Mrp),
+    price: Number(row.Price),
+    subscriptionPrice: Number(row.SubscriptionPrice),
+    jarDeposit: Number(row.JarDeposit),
     isReturnableJar: Boolean(row.IsReturnableJar),
     subscribable: Boolean(row.Subscribable),
     bestseller: Boolean(row.Bestseller),
@@ -157,14 +276,14 @@ export function mapProductRow(row) {
     ph: row.Ph,
     minerals,
     description: row.Description,
-    stockQty: row.StockQty,
+    stockQty: Number(row.StockQty),
     isActive: Boolean(row.IsActive),
   };
 }
 
 export function mapCityRow(row) {
   return {
-    id: row.Id,
+    id: Number(row.Id),
     name: row.Name,
     state: row.State,
     samplePincode: row.SamplePincode,

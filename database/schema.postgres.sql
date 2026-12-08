@@ -1,0 +1,147 @@
+-- Od Roots PostgreSQL Schema (for free cloud hosting on Neon / Supabase / Render)
+CREATE SCHEMA IF NOT EXISTS dbo;
+
+CREATE TABLE IF NOT EXISTS dbo.Users (
+    Id SERIAL PRIMARY KEY,
+    FullName VARCHAR(120) NOT NULL,
+    Email VARCHAR(160) NOT NULL UNIQUE,
+    Phone VARCHAR(30) NOT NULL,
+    PasswordHash VARCHAR(255) NOT NULL,
+    Role VARCHAR(20) NOT NULL DEFAULT 'customer',
+    DefaultCity VARCHAR(80) NOT NULL DEFAULT 'Bhubaneswar',
+    DefaultPincode VARCHAR(10) NOT NULL DEFAULT '751001',
+    DefaultAddress VARCHAR(400) NULL,
+    JarBalance INT NOT NULL DEFAULT 0,
+    CreatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS dbo.Cities (
+    Id SERIAL PRIMARY KEY,
+    Name VARCHAR(80) NOT NULL UNIQUE,
+    State VARCHAR(80) NOT NULL,
+    SamplePincode VARCHAR(10) NOT NULL,
+    Hub VARCHAR(160) NOT NULL,
+    EtaHours VARCHAR(40) NOT NULL,
+    Prefix VARCHAR(10) NOT NULL,
+    IsActive SMALLINT NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS dbo.Products (
+    Id VARCHAR(64) PRIMARY KEY,
+    Slug VARCHAR(120) NOT NULL,
+    Name VARCHAR(180) NOT NULL,
+    Subtitle VARCHAR(240) NOT NULL,
+    Category VARCHAR(80) NOT NULL,
+    BrandLine VARCHAR(80) NOT NULL,
+    PackSize VARCHAR(80) NOT NULL,
+    VolumeMl INT NOT NULL DEFAULT 0,
+    Mrp INT NOT NULL,
+    Price INT NOT NULL,
+    SubscriptionPrice INT NOT NULL,
+    JarDeposit INT NOT NULL DEFAULT 0,
+    IsReturnableJar SMALLINT NOT NULL DEFAULT 0,
+    Subscribable SMALLINT NOT NULL DEFAULT 0,
+    Bestseller SMALLINT NOT NULL DEFAULT 0,
+    Badge VARCHAR(60) NOT NULL DEFAULT '',
+    Image VARCHAR(255) NOT NULL,
+    Tds VARCHAR(60) NOT NULL,
+    Ph VARCHAR(60) NOT NULL,
+    MineralsJson TEXT NOT NULL DEFAULT '[]',
+    Description TEXT NOT NULL,
+    StockQty INT NOT NULL DEFAULT 200,
+    IsActive SMALLINT NOT NULL DEFAULT 1,
+    UpdatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS dbo.Orders (
+    Id VARCHAR(40) PRIMARY KEY,
+    UserId INT NULL REFERENCES dbo.Users(Id),
+    CustomerName VARCHAR(120) NOT NULL,
+    Phone VARCHAR(30) NOT NULL,
+    Email VARCHAR(160) NULL,
+    City VARCHAR(80) NOT NULL,
+    Pincode VARCHAR(10) NOT NULL,
+    Address VARCHAR(400) NOT NULL,
+    DeliverySlot VARCHAR(80) NOT NULL,
+    PaymentMethod VARCHAR(80) NOT NULL,
+    PaymentStatus VARCHAR(40) NOT NULL DEFAULT 'Pay on Delivery',
+    UpiReference VARCHAR(100) NULL,
+    OrderStatus VARCHAR(60) NOT NULL DEFAULT 'Confirmed',
+    Hub VARCHAR(160) NOT NULL,
+    Eta VARCHAR(40) NOT NULL,
+    EmptyJarsReturned INT NOT NULL DEFAULT 0,
+    Subtotal INT NOT NULL,
+    DepositTotal INT NOT NULL DEFAULT 0,
+    Discount INT NOT NULL DEFAULT 0,
+    DeliveryFee INT NOT NULL DEFAULT 0,
+    Total INT NOT NULL,
+    CreatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS dbo.OrderItems (
+    Id SERIAL PRIMARY KEY,
+    OrderId VARCHAR(40) NOT NULL REFERENCES dbo.Orders(Id) ON DELETE CASCADE,
+    ProductId VARCHAR(64) NOT NULL,
+    ProductName VARCHAR(180) NOT NULL,
+    PackSize VARCHAR(80) NOT NULL,
+    Quantity INT NOT NULL,
+    IsSubscription SMALLINT NOT NULL DEFAULT 0,
+    UnitPrice INT NOT NULL,
+    JarDeposit INT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS dbo.Subscriptions (
+    Id VARCHAR(40) PRIMARY KEY,
+    UserId INT NULL REFERENCES dbo.Users(Id),
+    ProductId VARCHAR(64) NOT NULL,
+    ProductName VARCHAR(180) NOT NULL,
+    Quantity INT NOT NULL,
+    Frequency VARCHAR(60) NOT NULL,
+    DurationMonths INT NOT NULL,
+    DeliveryDaysJson VARCHAR(200) NOT NULL,
+    Slot VARCHAR(80) NOT NULL,
+    City VARCHAR(80) NOT NULL,
+    Pincode VARCHAR(10) NOT NULL,
+    Address VARCHAR(400) NOT NULL,
+    CustomerName VARCHAR(120) NOT NULL,
+    Phone VARCHAR(30) NOT NULL,
+    UnitPrice INT NOT NULL,
+    Status VARCHAR(30) NOT NULL DEFAULT 'Active',
+    NextDelivery VARCHAR(20) NOT NULL,
+    CreatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS dbo.BulkInquiries (
+    Id VARCHAR(40) PRIMARY KEY,
+    UserId INT NULL REFERENCES dbo.Users(Id),
+    InquiryType VARCHAR(80) NOT NULL,
+    CompanyName VARCHAR(160) NOT NULL,
+    ContactName VARCHAR(120) NOT NULL,
+    Phone VARCHAR(30) NOT NULL,
+    Email VARCHAR(160) NULL,
+    City VARCHAR(80) NOT NULL,
+    MonthlyCases INT NOT NULL,
+    BottleSize VARCHAR(40) NOT NULL,
+    CustomBranding SMALLINT NOT NULL DEFAULT 0,
+    Notes TEXT NULL,
+    Status VARCHAR(80) NOT NULL DEFAULT 'New Lead',
+    CreatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS dbo.JarReturns (
+    Id VARCHAR(40) PRIMARY KEY,
+    UserId INT NULL REFERENCES dbo.Users(Id),
+    JarCount INT NOT NULL,
+    EstimatedRefund INT NOT NULL,
+    Address VARCHAR(400) NOT NULL,
+    Phone VARCHAR(30) NOT NULL,
+    PickupSlot VARCHAR(80) NOT NULL,
+    Status VARCHAR(60) NOT NULL DEFAULT 'Pickup Scheduled',
+    CreatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS dbo.NewsletterSubscribers (
+    Id SERIAL PRIMARY KEY,
+    Email VARCHAR(160) NOT NULL UNIQUE,
+    CreatedAt TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
