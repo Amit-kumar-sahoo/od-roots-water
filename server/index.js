@@ -2,6 +2,7 @@ import 'dotenv/config';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +24,7 @@ import { streamOrderInvoicePdf } from './invoice.js';
 import {
   sendBulkInquiryAlert,
   sendOrderConfirmationEmail,
+  sendPasswordResetEmail,
   sendWelcomeEmail,
 } from './mailer.js';
 
@@ -294,6 +296,157 @@ app.patch('/api/auth/profile', requireAuth, async (req, res) => {
     res.json({ user: mapUserRow(updated.recordset[0]) });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/auth/forgot-password', async (req, res) => {
+  try {
+    const rawIdentifier = String(req.body?.identifier || req.body?.email || '').trim();
+    if (!rawIdentifier) {
+      return res.status(400).json({ error: 'Please enter your registered email or mobile number.' });
+    }
+
+    const userRes = await query(
+      `SELECT Id, FullName, Email, Phone FROM dbo.Users WHERE LOWER(Email) = @Key OR Phone = @RawKey`,
+      { Key: rawIdentifier.toLowerCase(), RawKey: rawIdentifier }
+    );
+    const userRow = userRes.recordset[0];
+
+    if (!userRow) {
+      return res.json({
+        ok: true,
+        emailSent: true,
+        message: 'If an account matches that email or phone, a 6-digit reset code has been sent.',
+      });
+    }
+
+    const code = String(crypto.randomInt(100000, 1000000));
+    const codeHash = await hashPassword(code);
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+    await query(
+      `UPDATE dbo.PasswordResetTokens SET UsedAt = SYSUTCDATETIME() WHERE UserId = @UserId AND UsedAt IS NULL`,
+      { UserId: userRow.Id }
+    );
+
+    await query(
+      `INSERT INTO dbo.PasswordResetTokens (UserId, Email, CodeHash, ExpiresAt)
+       VALUES (@UserId, @Email, @CodeHash, @ExpiresAt)`,
+      {
+        UserId: userRow.Id,
+        Email: userRow.Email,
+        CodeHash: codeHash,
+        ExpiresAt: expiresAt,
+      }
+    );
+
+    const mailRes = await sendPasswordResetEmail(
+      { fullName: userRow.FullName, email: userRow.Email },
+      code
+    );
+
+    const isProd = process.env.NODE_ENV === 'production';
+    return res.json({
+      ok: true,
+      emailSent: Boolean(mailRes.sent),
+      smtpConfigured: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER),
+      ...(!mailRes.sent && !isProd ? { devPreviewCode: code } : {}),
+      message: mailRes.sent
+        ? `A 6-digit reset code has been sent to ${userRow.Email}.`
+        : isProd
+        ? 'Reset code generated. Email delivery (SMTP) is not configured yet—ask Admin to reset or configure SMTP in Render.'
+        : `Local dev preview: use reset code ${code} (configure SMTP in .env for real emails).`,
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/auth/reset-password', async (req, res) => {
+  try {
+    const rawIdentifier = String(req.body?.identifier || req.body?.email || '').trim();
+    const code = String(req.body?.code || '').trim();
+    const newPassword = String(req.body?.newPassword || '');
+
+    if (!rawIdentifier || !code || !newPassword) {
+      return res.status(400).json({ error: 'Email/phone, 6-digit code, and new password are required.' });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({ error: 'New password must be at least 6 characters.' });
+    }
+
+    const userRes = await query(
+      `SELECT * FROM dbo.Users WHERE LOWER(Email) = @Key OR Phone = @RawKey`,
+      { Key: rawIdentifier.toLowerCase(), RawKey: rawIdentifier }
+    );
+    const userRow = userRes.recordset[0];
+    if (!userRow) {
+      return res.status(400).json({ error: 'Invalid or expired reset code.' });
+    }
+
+    const tokenRes = await query(
+      `SELECT * FROM dbo.PasswordResetTokens
+       WHERE UserId = @UserId AND UsedAt IS NULL
+       ORDER BY CreatedAt DESC`,
+      { UserId: userRow.Id }
+    );
+    const tokenRow = tokenRes.recordset[0];
+    if (!tokenRow || new Date(tokenRow.ExpiresAt) <= new Date()) {
+      return res.status(400).json({ error: 'Reset code has expired. Please request a new code.' });
+    }
+
+    const validCode = await comparePassword(code, tokenRow.CodeHash);
+    if (!validCode) {
+      return res.status(400).json({ error: 'Invalid reset code. Please check and try again.' });
+    }
+
+    const nextHash = await hashPassword(newPassword);
+    await query(`UPDATE dbo.Users SET PasswordHash = @PasswordHash WHERE Id = @Id`, {
+      Id: userRow.Id,
+      PasswordHash: nextHash,
+    });
+    await query(`UPDATE dbo.PasswordResetTokens SET UsedAt = SYSUTCDATETIME() WHERE Id = @Id`, {
+      Id: tokenRow.Id,
+    });
+
+    const user = mapUserRow(userRow);
+    const authToken = signAuthToken(user);
+    setAuthCookie(res, authToken);
+
+    return res.json({ ok: true, user });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/auth/change-password', requireAuth, async (req, res) => {
+  try {
+    const currentPassword = String(req.body?.currentPassword || '');
+    const newPassword = String(req.body?.newPassword || '');
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ error: 'Current password and new password are required.' });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({ error: 'New password must be at least 6 characters.' });
+    }
+
+    const userRes = await query(`SELECT PasswordHash FROM dbo.Users WHERE Id = @Id`, {
+      Id: req.user.id,
+    });
+    const row = userRes.recordset[0];
+    if (!row || !(await comparePassword(currentPassword, row.PasswordHash))) {
+      return res.status(401).json({ error: 'Current password is incorrect.' });
+    }
+
+    const nextHash = await hashPassword(newPassword);
+    await query(`UPDATE dbo.Users SET PasswordHash = @PasswordHash WHERE Id = @Id`, {
+      Id: req.user.id,
+      PasswordHash: nextHash,
+    });
+
+    return res.json({ ok: true });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
   }
 });
 
@@ -1020,6 +1173,27 @@ app.patch('/api/admin/users/:id/role', requireAdmin, async (req, res) => {
     res.json({ user: mapUserRow(updated.recordset[0]) });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/admin/users/:id/reset-password', requireAdmin, async (req, res) => {
+  try {
+    const targetId = Number(req.params.id);
+    const newPassword = String(req.body?.newPassword || '');
+    if (newPassword.length < 6) {
+      return res.status(400).json({ error: 'Temporary password must be at least 6 characters.' });
+    }
+    const nextHash = await hashPassword(newPassword);
+    const updated = await query(
+      `UPDATE dbo.Users SET PasswordHash = @PasswordHash OUTPUT INSERTED.Id, INSERTED.Email WHERE Id = @Id`,
+      { Id: targetId, PasswordHash: nextHash }
+    );
+    if (updated.recordset.length === 0) {
+      return res.status(404).json({ error: 'User not found.' });
+    }
+    return res.json({ ok: true, email: updated.recordset[0].Email });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
   }
 });
 

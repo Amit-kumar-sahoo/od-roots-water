@@ -173,6 +173,19 @@ export async function seedDatabase() {
       const pool = await getPool();
       await pool.query(schemaSql);
     }
+  } else {
+    await query(`
+      IF OBJECT_ID('dbo.PasswordResetTokens', 'U') IS NULL
+      CREATE TABLE dbo.PasswordResetTokens (
+        Id INT IDENTITY(1,1) PRIMARY KEY,
+        UserId INT NOT NULL FOREIGN KEY REFERENCES dbo.Users(Id) ON DELETE CASCADE,
+        Email NVARCHAR(160) NOT NULL,
+        CodeHash NVARCHAR(255) NOT NULL,
+        ExpiresAt DATETIME2 NOT NULL,
+        UsedAt DATETIME2 NULL,
+        CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+      );
+    `);
   }
 
   const citiesCount = await query('SELECT COUNT(*) AS cnt FROM dbo.Cities');

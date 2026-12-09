@@ -50,6 +50,9 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   const [prodEdits, setProdEdits] = useState<
     Record<string, { price: number; subscriptionPrice: number; stockQty: number }>
   >({});
+  const [resetUserId, setResetUserId] = useState<number | null>(null);
+  const [tempPassword, setTempPassword] = useState('');
+  const [adminUserNotice, setAdminUserNotice] = useState('');
 
   const loadOverview = async () => {
     setLoading(true);
@@ -126,6 +129,21 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
       await loadOverview();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to update role.');
+    }
+  };
+
+  const handleAdminResetPassword = async (userId: number) => {
+    if (tempPassword.length < 6) {
+      setAdminUserNotice('Temporary password must be at least 6 characters.');
+      return;
+    }
+    try {
+      const res = await api.resetAdminUserPassword(userId, tempPassword);
+      setAdminUserNotice(`Temporary password saved for ${res.email}.`);
+      setResetUserId(null);
+      setTempPassword('');
+    } catch (err) {
+      setAdminUserNotice(err instanceof Error ? err.message : 'Unable to reset password.');
     }
   };
 
@@ -573,49 +591,89 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                     Ask your team member to <strong>Register</strong> a normal account first, then click{' '}
                     <strong>Make Admin</strong> below to grant them full Admin Console access.
                   </div>
+                  {adminUserNotice && (
+                    <div className="rounded-xl bg-[#E6F7F5] p-3 text-xs font-bold text-[#008577]">
+                      {adminUserNotice}
+                    </div>
+                  )}
                   {data.users.map((u) => {
                     const isSelf = u.id === currentUserId;
                     const isAdmin = u.role === 'admin';
+                    const isResetting = resetUserId === u.id;
                     return (
                       <div
                         key={u.id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 p-4 text-xs"
+                        className="rounded-2xl border border-slate-200 p-4 text-xs space-y-2.5"
                       >
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-display text-sm font-extrabold text-[#0F292E]">
-                              {u.fullName}
-                            </span>
-                            <span
-                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
-                                isAdmin
-                                  ? 'bg-[#0F292E] text-[#00D2B8]'
-                                  : 'bg-slate-100 text-slate-600'
-                              }`}
-                            >
-                              {u.role}
-                            </span>
-                            {isSelf && (
-                              <span className="text-[11px] font-bold text-[#008577]">(You)</span>
-                            )}
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-display text-sm font-extrabold text-[#0F292E]">
+                                {u.fullName}
+                              </span>
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                                  isAdmin
+                                    ? 'bg-[#0F292E] text-[#00D2B8]'
+                                    : 'bg-slate-100 text-slate-600'
+                                }`}
+                              >
+                                {u.role}
+                              </span>
+                              {isSelf && (
+                                <span className="text-[11px] font-bold text-[#008577]">(You)</span>
+                              )}
+                            </div>
+                            <div className="mt-0.5 text-slate-500">
+                              {u.email} • {u.phone} • {u.defaultCity}
+                            </div>
                           </div>
-                          <div className="mt-0.5 text-slate-500">
-                            {u.email} • {u.phone} • {u.defaultCity}
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setResetUserId(isResetting ? null : u.id);
+                                setTempPassword('');
+                                setAdminUserNotice('');
+                              }}
+                              className="rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:border-[#00A896] hover:text-[#00A896] cursor-pointer"
+                            >
+                              {isResetting ? 'Cancel Reset' : 'Reset Password'}
+                            </button>
+                            {!isSelf && (
+                              <button
+                                type="button"
+                                onClick={() => handleToggleUserRole(u.id, u.role)}
+                                className={`rounded-full px-4 py-1.5 text-xs font-bold transition cursor-pointer ${
+                                  isAdmin
+                                    ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                                    : 'bg-[#00A896] text-white hover:bg-[#008577]'
+                                }`}
+                              >
+                                {isAdmin ? 'Revoke Admin' : 'Make Admin'}
+                              </button>
+                            )}
                           </div>
                         </div>
 
-                        {!isSelf && (
-                          <button
-                            type="button"
-                            onClick={() => handleToggleUserRole(u.id, u.role)}
-                            className={`rounded-full px-4 py-1.5 text-xs font-bold transition cursor-pointer ${
-                              isAdmin
-                                ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
-                                : 'bg-[#00A896] text-white hover:bg-[#008577]'
-                            }`}
-                          >
-                            {isAdmin ? 'Revoke Admin' : 'Make Admin'}
-                          </button>
+                        {isResetting && (
+                          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5">
+                            <input
+                              type="text"
+                              value={tempPassword}
+                              onChange={(e) => setTempPassword(e.target.value)}
+                              placeholder="Enter new temporary password (min 6 chars)"
+                              className="flex-1 min-w-48 rounded-xl border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-[#00A896]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleAdminResetPassword(u.id)}
+                              className="rounded-xl bg-[#0F292E] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#00A896] cursor-pointer"
+                            >
+                              Save Password
+                            </button>
+                          </div>
                         )}
                       </div>
                     );

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   CheckCircle2,
   Download,
+  KeyRound,
   LogOut,
   MapPin,
   Package,
@@ -176,14 +177,38 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   onLogout,
   onSubscriptionUpdated,
 }) => {
-  const [tab, setTab] = useState<'orders' | 'subscriptions' | 'jars'>(initialTab);
+  const [tab, setTab] = useState<'orders' | 'subscriptions' | 'jars' | 'security'>(initialTab);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwMessage, setPwMessage] = useState('');
+  const [pwError, setPwError] = useState('');
 
   React.useEffect(() => {
     setTab(initialTab);
+    setPwMessage('');
+    setPwError('');
   }, [initialTab, open]);
 
   if (!open) return null;
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwError('');
+    setPwMessage('');
+    setPwSaving(true);
+    try {
+      await api.changePassword({ currentPassword, newPassword });
+      setPwMessage('Password updated successfully.');
+      setCurrentPassword('');
+      setNewPassword('');
+    } catch (err) {
+      setPwError(err instanceof Error ? err.message : 'Unable to update password.');
+    } finally {
+      setPwSaving(false);
+    }
+  };
 
   const handleToggleSub = async (
     sub: SubscriptionRecord,
@@ -259,6 +284,15 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             }`}
           >
             <RefreshCw className="h-3.5 w-3.5" /> Jar Balance ({jarBalance})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('security')}
+            className={`flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold cursor-pointer ${
+              tab === 'security' ? 'bg-[#00A896] text-white' : 'text-slate-600 hover:bg-white'
+            }`}
+          >
+            <KeyRound className="h-3.5 w-3.5" /> Change Password
           </button>
         </div>
 
@@ -395,6 +429,53 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 <strong>Greener Promise</strong> section for an instant refund.
               </p>
             </div>
+          )}
+
+          {tab === 'security' && (
+            <form onSubmit={handleChangePassword} className="max-w-md space-y-3.5 rounded-2xl border border-slate-200 p-5">
+              <div className="font-display text-base font-extrabold text-[#0F292E]">
+                Update Your Password
+              </div>
+              {pwMessage && (
+                <div className="rounded-xl bg-[#E6F7F5] p-3 text-xs font-semibold text-[#008577]">
+                  {pwMessage}
+                </div>
+              )}
+              {pwError && (
+                <div className="rounded-xl bg-rose-50 p-3 text-xs font-semibold text-rose-700">
+                  {pwError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-bold text-slate-700">Current Password *</label>
+                <input
+                  required
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#00A896]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700">New Password *</label>
+                <input
+                  required
+                  minLength={6}
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Minimum 6 characters"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#00A896]"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={pwSaving}
+                className="rounded-full bg-[#00A896] px-6 py-2.5 text-xs font-extrabold text-white hover:bg-[#008577] disabled:opacity-60 cursor-pointer"
+              >
+                {pwSaving ? 'Updating...' : 'Save New Password'}
+              </button>
+            </form>
           )}
         </div>
       </div>

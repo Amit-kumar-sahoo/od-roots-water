@@ -86,3 +86,17 @@ export async function sendBulkInquiryAlert(inquiry) {
     </div>`,
   });
 }
+
+export async function sendPasswordResetEmail(user, code) {
+  return sendMail({
+    to: user.email,
+    subject: 'Od Roots Password Reset Code (Valid for 15 Minutes)',
+    text: `Hi ${user.fullName}, your Od Roots password reset code is: ${code}. It expires in 15 minutes. If you did not request this, ignore this email.`,
+    html: `<div style="font-family:sans-serif;max-width:560px">
+      <h2 style="color:#00A896">Reset Your Od Roots Password</h2>
+      <p>Hi ${user.fullName}, use the 6-digit verification code below to reset your password:</p>
+      <div style="margin:18px 0;padding:14px 20px;background:#E6F7F5;border-radius:12px;font-size:26px;font-weight:800;letter-spacing:6px;color:#0F292E;display:inline-block">${code}</div>
+      <p style="color:#475569;font-size:13px">This code expires in 15 minutes. If you did not request a password reset, you can safely ignore this email.</p>
+    </div>`,
+  });
+}

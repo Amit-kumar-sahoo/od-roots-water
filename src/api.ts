@@ -54,6 +54,30 @@ export const api = {
       method: 'POST',
     }),
 
+  forgotPassword: (identifier: string) =>
+    request<{
+      ok: boolean;
+      emailSent: boolean;
+      smtpConfigured?: boolean;
+      devPreviewCode?: string;
+      message: string;
+    }>('/api/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ identifier }),
+    }),
+
+  resetPassword: (payload: { identifier: string; code: string; newPassword: string }) =>
+    request<{ ok: boolean; user: UserProfile }>('/api/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  changePassword: (payload: { currentPassword: string; newPassword: string }) =>
+    request<{ ok: boolean }>('/api/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
   // Catalog & Serviceability
   getCatalog: () =>
     request<{
@@ -216,5 +240,11 @@ export const api = {
     request<{ user: UserProfile }>(`/api/admin/users/${id}/role`, {
       method: 'PATCH',
       body: JSON.stringify({ role }),
+    }),
+
+  resetAdminUserPassword: (id: number, newPassword: string) =>
+    request<{ ok: boolean; email: string }>(`/api/admin/users/${id}/reset-password`, {
+      method: 'POST',
+      body: JSON.stringify({ newPassword }),
     }),
 };
